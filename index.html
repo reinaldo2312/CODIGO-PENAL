@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Código Penal — Plataforma de Estudo</title>
+<meta name="description" content="Plataforma leve para estudo do Código Penal. Art.1-10 incluídos; busca, flashcards, notas e importador."/>
+<style>
+:root{
+  --bg:#f7f9fc; --card:#ffffff; --accent:#0b66b2; --muted:#6b7280; --text:#0b1220;
+  --radius:10px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+.header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:var(--accent);color:#fff}
+.brand{font-weight:800;font-size:18px}
+.top-actions{display:flex;gap:8px;align-items:center}
+.btn{background:#fff;color:var(--accent);border:0;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:700}
+.ghost{background:transparent;border:1px solid rgba(255,255,255,0.12);color:#fff;padding:8px 10px;border-radius:8px;cursor:pointer}
+.container{max-width:1200px;margin:18px auto;padding:12px}
+.layout{display:grid;grid-template-columns:300px 1fr;gap:14px}
+.sidebar{background:var(--card);padding:14px;border-radius:var(--radius);min-height:520px;box-shadow:0 6px 20px rgba(11,102,178,0.06);position:sticky;top:14px;height:calc(100vh - 28px);overflow:auto}
+.main{background:var(--card);padding:16px;border-radius:var(--radius);min-height:520px;box-shadow:0 6px 20px rgba(11,102,178,0.04)}
+.menu{display:flex;flex-direction:column;gap:6px}
+.menu button{background:transparent;border:0;color:var(--muted);padding:10px;text-align:left;border-radius:8px;cursor:pointer;font-weight:700}
+.menu button.active{background:rgba(11,102,178,0.06);color:var(--accent)}
+.section-title{font-size:16px;font-weight:800;color:var(--accent);margin-bottom:10px}
+.article-card{background:#fbfdff;padding:10px;border-radius:8px;margin-bottom:10px;cursor:pointer;border:1px solid #eef4fb;position:relative}
+.article-card h4{margin:0 0 6px 0}
+.small{font-size:13px;color:var(--muted)}
+.search-row{display:flex;gap:8px;margin-bottom:12px}
+.input{padding:8px;border-radius:8px;border:1px solid #e6eef7;background:transparent;color:var(--text);flex:1}
+.flashcard{background:linear-gradient(180deg,#f4fbff,#eef8ff);padding:18px;border-radius:10px;text-align:center;font-weight:700;font-size:15px;color:var(--accent)}
+.note{background:#f8fbff;padding:10px;border-radius:8px;color:var(--text);margin-top:8px;border:1px solid #eef6ff}
+textarea{width:100%;min-height:120px;padding:8px;border-radius:8px;border:1px solid #e6eef7;background:transparent;color:var(--text)}
+.favorite{position:absolute;right:10px;top:10px;cursor:pointer;color:var(--muted)}
+.favorite.active{color:gold}
+.linkish{color:var(--accent);cursor:pointer;text-decoration:underline}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.kv{font-size:13px;color:var(--muted)}
+.footer{margin-top:12px;color:var(--muted);font-size:13px}
+.article-full{white-space:pre-wrap;background:#fbfdff;padding:12px;border-radius:8px;margin-top:8px;border:1px solid #eef6ff}
+@media(max-width:900px){ .layout{grid-template-columns:1fr} .sidebar{position:static;height:auto} }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">Código Penal</div>
+  <div class="top-actions">
+    <div class="kv">Usuário: <strong id="userName">Estudante</strong></div>
+    <button id="btnExport" class="btn" title="Exportar progresso">Exportar</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="section-title">Navegação</div>
+      <div class="menu" id="menu">
+        <button data-screen="home" class="active">Home</button>
+        <button data-screen="codpenal">Código Penal</button>
+        <button data-screen="flashcards">Flashcards</button>
+        <button data-screen="busca">Busca</button>
+        <button data-screen="notas">Notas & Favoritos</button>
+        <button data-screen="import">Importar (colar)</button>
+      </div>
+
+      <div style="margin-top:16px">
+        <div class="small">Progresso</div>
+        <div style="margin-top:8px">
+          <div class="kv">Artigos lidos: <span id="statRead">0</span></div>
+          <div class="kv">Flashcards revisados: <span id="statFlash">0</span></div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="small">Favoritos recentes</div>
+        <div id="favList" style="margin-top:8px"></div>
+      </div>
+
+      <div style="margin-top:12px" class="footer">
+        Versão offline — salvo no navegador
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <!-- HOME -->
+      <div id="home" class="screen active">
+        <div class="section-title">Bem-vindo</div>
+        <p class="small">Plataforma de estudo <strong>Código Penal</strong>. Já inclui artigos <strong>1 a 10</strong> com comentário misto (doutrina + didática). Use a barra lateral para navegação.</p>
+
+        <div style="margin-top:12px" class="controls">
+          <div class="kv">Modo: <strong>Claro</strong></div>
+          <div class="kv">Tema: Estudo (estilo livro)</div>
+        </div>
+
+        <div style="margin-top:12px" class="section-title">Busca rápida</div>
+        <div class="search-row">
+          <input id="quickSearch" class="input" placeholder="Pesquisar (ex: '121', 'homicídio', 'legalidade')">
+          <button id="goSearch" class="btn">Pesquisar</button>
+        </div>
+
+        <div style="margin-top:10px" class="small">Importe o texto completo do Código Penal na aba <span class="linkish" onclick="showScreen('import')">Importar (colar)</span> para indexar os 361 artigos automaticamente.</div>
+      </div>
+
+      <!-- CÓDIGO PENAL -->
+      <div id="codpenal" class="screen" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="section-title">Código Penal — Artigos (1 a 10)</div>
+          <div>
+            <button id="btnGenCards" class="btn">Gerar flashcards</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="search-row">
+          <input id="filterInput" class="input" placeholder="Filtrar por termo/nº (ex: '1', 'lesão')">
+          <button id="btnFilter" class="btn">Filtrar</button>
+        </div>
+
+        <div id="articlesList" style="margin-top:12px;max-height:480px;overflow:auto;padding-right:6px"></div>
+      </div>
+
+      <!-- FLASHCARDS -->
+      <div id="flashcards" class="screen" style="display:none">
+        <div class="section-title">Flashcards</div>
+        <div id="flashArea" style="margin-top:12px">
+          <div id="flashcard" class="flashcard">Nenhum flashcard disponível</div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button id="prevF" class="ghost">Anterior</button>
+            <button id="nextF" class="btn">Próximo</button>
+            <button id="markMaster" class="ghost">Marcar Dominado</button>
+          </div>
+          <div class="small" style="margin-top:8px">Clique no cartão para ver o verso (comentário).</div>
+        </div>
+      </div>
+
+      <!-- BUSCA -->
+      <div id="busca" class="screen" style="display:none">
+        <div class="section-title">Busca Avançada</div>
+        <div style="margin-top:8px" class="search-row">
+          <input id="advSearch" class="input" placeholder="Digite termo, número do artigo ou princípio">
+          <button id="btnAdvSearch" class="btn">Buscar</button>
+        </div>
+        <div id="searchResults" style="margin-top:10px;max-height:450px;overflow:auto"></div>
+      </div>
+
+      <!-- NOTAS & FAVORITOS -->
+      <div id="notas" class="screen" style="display:none">
+        <div class="section-title">Notas & Favoritos</div>
+        <div style="display:flex;gap:12px">
+          <div style="flex:1">
+            <div class="small">Nota para o artigo selecionado</div>
+            <textarea id="noteText" placeholder="Selecione um artigo e escreva suas notas..."></textarea>
+            <div style="display:flex;gap:8px;margin-top:8px"><button id="saveNote" class="btn">Salvar nota</button><button id="clearNote" class="ghost">Limpar</button></div>
+          </div>
+          <div style="width:300px">
+            <div class="small">Favoritos</div>
+            <div id="favPanel" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- IMPORT -->
+      <div id="import" class="screen" style="display:none">
+        <div class="section-title">Importar Código Penal (colar)</div>
+        <div class="small">Cole o texto completo do Código Penal (se você tiver) e clique em Importar. A plataforma tentará identificar artigos por "Art. N".</div>
+        <textarea id="pasteArea" placeholder="Cole aqui o texto do Código Penal..."></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="doImport" class="btn">Importar texto colado</button>
+          <button id="clearImported" class="ghost">Remover importados</button>
+        </div>
+        <div id="importLog" class="small" style="margin-top:8px"></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script>
+/* Código Penal - single-file platform (menu lateral)
+   Inicial: Art.1 a 10 (comentários mistos)
+   Salva em localStorage com prefixo cp_
+*/
+
+// ---------- estado ----------
+const state = {
+  user: localStorage.getItem('cp_user') || 'Estudante',
+  articles: JSON.parse(localStorage.getItem('cp_articles')||'null'),
+  order: JSON.parse(localStorage.getItem('cp_order')||'null'),
+  favorites: JSON.parse(localStorage.getItem('cp_fav')||'{}'),
+  notes: JSON.parse(localStorage.getItem('cp_notes')||'{}'),
+  flashList: JSON.parse(localStorage.getItem('cp_flash')||'[]'),
+  flashIndex: Number(localStorage.getItem('cp_flashidx')||0),
+  stats: JSON.parse(localStorage.getItem('cp_stats')||'{"read":0,"flash":0}')
+};
+
+// ---------- preload Art.1-10 ----------
+const preload = {
+"Art. 1": {
+  num:"Art. 1",
+  title:"Princípio da Legalidade",
+  text:"Não há crime sem lei anterior que o defina. Não há pena sem prévia cominação legal.",
+  comment:"Comentário misto: O art.1 consagra o princípio da legalidade penal. Em termos práticos, ninguém pode ser punido por conduta que não esteja prevista em lei anterior. Estude diferença entre lei penal no tempo e retroatividade benéfica.",
+  principle:"Legalidade",
+  related:["Art. 2"]
+},
+"Art. 2": {
+  num:"Art. 2",
+  title:"Irretroatividade da Lei Penal",
+  text:"A lei penal não retroage, salvo para beneficiar o réu.",
+  comment:"Comentário misto: garante segurança jurídica. Se uma nova lei reduzir pena retroage para beneficiar o agente. Ligue esse princípio ao art.1 e ao princípio da humanidade.",
+  principle:"Legalidade",
+  related:["Art. 1"]
+},
+"Art. 3": {
+  num:"Art. 3",
+  title:"Aplicação da Lei Penal",
+  text:"A lei posterior aplica-se ao fato cometido antes de sua vigência, se a anterior deixar de prever a infração ou a pena for mais grave.",
+  comment:"Comentário misto: trata da relação entre leis no tempo. Importante na análise de crimes continuados e temporários.",
+  principle:"Temporalidade",
+  related:["Art.1","Art.2"]
+},
+"Art. 4": {
+  num:"Art. 4",
+  title:"Lei penal no tempo",
+  text:"Salvo disposição contrária, a lei aplica-se a infrações praticadas durante sua vigência.",
+  comment:"Comentário misto: conceito técnico importante para provas. Veja incidência em crimes permanentes.",
+  principle:"Temporalidade",
+  related:["Art.3"]
+},
+"Art. 5": {
+  num:"Art. 5",
+  title:"Territorialidade",
+  text:"Não se comunicam, aos estrangeiros, a lei do país e os seus atos, quando praticados fora do território nacional.",
+  comment:"Comentário misto: resumo do princípio da territorialidade e limites do direito penal no espaço.",
+  principle:"Espaço/Competência",
+  related:[]
+},
+"Art. 6": {
+  num:"Art. 6",
+  title:"Penas e medidas",
+  text:"Consideram-se penas as restrições de liberdade e medidas que a lei comina para as infrações.",
+  comment:"Comentário misto: detalhe prático sobre natureza das penas e medidas de segurança.",
+  principle:"Sanção",
+  related:[]
+},
+"Art. 7": {
+  num:"Art. 7",
+  title:"Idade e imputabilidade",
+  text:"A lei considera inimputável quem, por doença mental, não tivesse capacidade de entender o caráter ilícito do fato ou de determinar-se de acordo com esse entendimento.",
+  comment:"Comentário misto: relação com inimputabilidade e sistema penal; compare com legislação especial.",
+  principle:"Imputabilidade",
+  related:[]
+},
+"Art. 8": {
+  num:"Art. 8",
+  title:"Erro de tipo e erro de proibição",
+  text:"O erro sobre elemento do tipo exclui o crime quando for inevitável e invencível.",
+  comment:"Comentário misto: diferencia erro de tipo (afasta dolo) e erro de proibição (relativo à consciência da ilicitude).",
+  principle:"Elemento volitivo",
+  related:[]
+},
+"Art. 9": {
+  num:"Art. 9",
+  title:"Consunção e concurso de normas",
+  text:"Quando a conduta praticada é típica de dois ou mais tipos penais, aplica-se a norma mais específica ou a que melhor corresponda ao fato.",
+  comment:"Comentário misto: consunção e concurso de normas são temas frequentes em peças processuais.",
+  principle:"Interpretação normativa",
+  related:[]
+},
+"Art. 10": {
+  num:"Art. 10",
+  title:"Crime omissivo",
+  text:"Equipara-se à ação praticada com dolo a omissão, quando o omitente devia e podia agir para evitar o resultado.",
+  comment:"Comentário misto: distinção entre crime comissivo e omissivo; elementos da omissão imprópria.",
+  principle:"Conduta",
+  related:[]
+}
+};
+
+// se não existe, carrega preload
+if(!state.articles || !state.order){
+  state.articles = preload;
+  state.order = Object.keys(preload);
+  persistState();
+}
+
+// ---------- persistência ----------
+function persistState(){
+  localStorage.setItem('cp_articles', JSON.stringify(state.articles));
+  localStorage.setItem('cp_order', JSON.stringify(state.order));
+  localStorage.setItem('cp_fav', JSON.stringify(state.favorites));
+  localStorage.setItem('cp_notes', JSON.stringify(state.notes));
+  localStorage.setItem('cp_flash', JSON.stringify(state.flashList));
+  localStorage.setItem('cp_flashidx', String(state.flashIndex));
+  localStorage.setItem('cp_stats', JSON.stringify(state.stats));
+}
+
+// ---------- UI: navegação ----------
+document.getElementById('userName').innerText = state.user;
+const menuBtns = document.querySelectorAll('.menu button');
+menuBtns.forEach(b=>{
+  b.addEventListener('click', ()=> {
+    menuBtns.forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    const screen = b.dataset.screen;
+    document.querySelectorAll('.screen').forEach(s=>s.style.display='none');
+    document.getElementById(screen).style.display='block';
+    if(screen==='codpenal') renderArticles();
+    if(screen==='flashcards') renderFlashCard();
+    if(screen==='notas') renderFavs();
+  });
+});
+
+// ---------- render lista de artigos ----------
+function renderArticles(filter=''){
+  const list = document.getElementById('articlesList');
+  list.innerHTML = '';
+  state.order.forEach(key=>{
+    const a = state.articles[key];
+    if(!a) return;
+    const textSearch = (a.num + ' ' + a.title + ' ' + (a.text||'') + ' ' + (a.comment||'')).toLowerCase();
+    if(filter && !textSearch.includes(filter.toLowerCase())) return;
+    const div = document.createElement('div');
+    div.className = 'article-card';
+    div.innerHTML = `<h4>${a.num} — ${a.title}</h4><div class="small">Princípio: ${a.principle}</div>`;
+    div.onclick = ()=> openArticle(a.num);
+    list.appendChild(div);
+  });
+  document.getElementById('statRead').innerText = Object.values(state.articles).filter(x=>x.read).length;
+}
+
+// ---------- abrir artigo em tela completa (mantém design) ----------
+function openArticle(num){
+  const a = state.articles[num];
+  if(!a) return alert('Artigo não encontrado');
+  const relatedHtml = (a.related || []).map(r=>`<span class="linkish" onclick="openArticle('${r}')">${r}</span>`).join(', ') || '—';
+  const main = document.querySelector('.main');
+  main.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <h3>${a.num} — ${a.title}</h3>
+        <div class="small">Princípio: <strong>${a.principle}</strong></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button id="favToggle" class="btn">${state.favorites[a.num] ? '★ Favorito' : '☆ Favoritar'}</button>
+        <button id="dlTxt" class="ghost">Baixar TXT</button>
+        <button id="backToList" class="ghost">← Voltar</button>
+      </div>
+    </div>
+    <div class="article-full"><strong>Texto legal:</strong>\n${a.text || '(texto não importado)'}</div>
+    <div class="article-full"><strong>Comentário (misto):</strong>\n${a.comment || '(comentário não disponível)'}</div>
+    <div style="margin-top:10px"><strong>Artigos relacionados ao mesmo princípio:</strong> ${relatedHtml}</div>
+    <div style="margin-top:12px">
+      <div class="small">Suas notas:</div>
+      <textarea id="personalNote">${state.notes[a.num]||''}</textarea>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button id="saveNoteBtn" class="btn">Salvar nota</button></div>
+    </div>
+  `;
+  document.getElementById('backToList').addEventListener('click', ()=> { location.reload(); });
+  document.getElementById('dlTxt').addEventListener('click', ()=> downloadArticle(a));
+  document.getElementById('saveNoteBtn').addEventListener('click', ()=>{
+    state.notes[a.num] = document.getElementById('personalNote').value;
+    persistState();
+    alert('Nota salva');
+  });
+  document.getElementById('favToggle').addEventListener('click', ()=>{
+    toggleFav(a.num);
+    document.getElementById('favToggle').innerText = state.favorites[a.num] ? '★ Favorito' : '☆ Favoritar';
+  });
+
+  // marcar lido
+  a.read = true;
+  persistState();
+  renderFavs();
+}
+
+// ---------- favoritos ----------
+function toggleFav(num){
+  if(state.favorites[num]) delete state.favorites[num];
+  else state.favorites[num] = true;
+  persistState();
+  renderFavs();
+}
+function renderFavs(){
+  const panel = document.getElementById('favPanel');
+  panel.innerHTML = '';
+  const keys = Object.keys(state.favorites);
+  if(keys.length===0){ panel.innerHTML = '<div class="small">Nenhum favorito</div>'; document.getElementById('favList').innerHTML=''; return; }
+  keys.forEach(k=>{
+    const a = state.articles[k];
+    if(!a) return;
+    const d = document.createElement('div'); d.className='article-card'; d.style.padding='6px';
+    d.innerHTML = `<div style="font-weight:700">${k} — ${a.title}</div><div class="small">${(a.text||'').slice(0,80)}</div>`;
+    d.onclick = ()=> openArticle(k);
+    panel.appendChild(d);
+  });
+  document.getElementById('favList').innerHTML = keys.slice(0,5).map(k=>`<div class="small">${k}</div>`).join('');
+}
+renderFavs();
+
+// ---------- download art txt ----------
+function downloadArticle(a){
+  const blob = new Blob([`${a.num} - ${a.title}\n\n${a.text||''}\n\nComentário:\n${a.comment||''}`], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a'); link.href = url; link.download = `${a.num.replace(/\s+/g,'_')}.txt`; link.click(); URL.revokeObjectURL(url);
+}
+
+// ---------- flashcards ----------
+function buildFlashcards(){
+  state.flashList = state.order.map(k=>{
+    const a = state.articles[k];
+    return {id:k, front: `${a.num} — ${a.title}`, back: a.comment || a.text || '(sem comentário)'};
+  });
+  persistState();
+}
+buildFlashcards();
+
+function renderFlashCard(){
+  if(!state.flashList || state.flashList.length===0){ document.getElementById('flashcard').innerText='Nenhum flashcard disponível'; return; }
+  const c = state.flashList[state.flashIndex % state.flashList.length];
+  const el = document.getElementById('flashcard');
+  el.innerText = c.front;
+  el.onclick = ()=> { el.innerText = el.innerText === c.front ? c.back : c.front; };
+  document.getElementById('statFlash').innerText = state.stats.flash || 0;
+}
+document.getElementById('nextF').addEventListener('click', ()=>{
+  state.flashIndex = (state.flashIndex + 1) % state.flashList.length;
+  state.stats.flash = (state.stats.flash||0) + 1;
+  persistState();
+  renderFlashCard();
+});
+document.getElementById('prevF').addEventListener('click', ()=>{
+  state.flashIndex = (state.flashIndex - 1 + state.flashList.length) % state.flashList.length;
+  persistState();
+  renderFlashCard();
+});
+document.getElementById('markMaster').addEventListener('click', ()=>{
+  const id = state.flashList[state.flashIndex].id;
+  localStorage.setItem('cp_master_'+id,'1');
+  alert('Marcado como dominado');
+});
+renderFlashCard();
+
+// ---------- busca ----------
+document.getElementById('btnAdvSearch').addEventListener('click', ()=> runSearch(document.getElementById('advSearch').value));
+document.getElementById('goSearch').addEventListener('click', ()=> { showScreen('busca'); document.getElementById('advSearch').value = document.getElementById('quickSearch').value; runSearch(document.getElementById('quickSearch').value); });
+
+function runSearch(term){
+  const out = document.getElementById('searchResults'); out.innerHTML = '';
+  const t = (term||'').toLowerCase().trim();
+  if(!t){ out.innerHTML = '<div class="small">Digite um termo</div>'; return; }
+  const pool = Object.values(state.articles);
+  const results = pool.filter(a=> (a.num + ' ' + a.title + ' ' + (a.text||'') + ' ' + (a.comment||'')).toLowerCase().includes(t));
+  if(results.length===0) out.innerHTML = '<div class="small">Nenhum resultado</div>';
+  results.forEach(r=>{
+    const d = document.createElement('div'); d.className='article-card';
+    d.innerHTML = `<strong>${r.num} — ${r.title}</strong><div class="small">${r.source||''}</div>`;
+    d.onclick = ()=> openArticle(r.num);
+    out.appendChild(d);
+  });
+}
+
+// ---------- import (colar) ----------
+document.getElementById('doImport').addEventListener('click', ()=> {
+  const txt = document.getElementById('pasteArea').value.trim();
+  if(!txt) return alert('Cole o texto do Código Penal no campo');
+  parseAndImport(txt);
+});
+
+document.getElementById('clearImported').addEventListener('click', ()=> {
+  if(!confirm('Remover artigos importados (mantém 1-10 pré-carregados)?')) return;
+  Object.keys(state.articles).forEach(k=>{ if(state.articles[k].source === 'imported') delete state.articles[k]; });
+  state.order = state.order.filter(k=> state.articles[k]);
+  persistState();
+  renderArticles();
+  alert('Importados removidos');
+});
+
+// parse básico por "Art. N"
+function parseAndImport(txt){
+  const cleaned = txt.replace(/\r/g,'\n');
+  const parts = cleaned.split(/(?=Art\.\s*\d+\b)/i);
+  let count = 0;
+  parts.forEach(part=>{
+    const m = part.match(/^Art\.\s*(\d+)([\s\S]*)/i);
+    if(m){
+      const num = 'Art. ' + m[1];
+      const titleLine = part.split('\n')[0].trim();
+      const title = titleLine.replace(/^Art\.\s*\d+\s*[-–:—]?\s*/i,'').trim() || num;
+      const textBlock = part.trim();
+      state.articles[num] = {
+        num: num,
+        title: title,
+        text: textBlock,
+        comment: state.articles[num] ? state.articles[num].comment : '(comentário a ser adicionado)',
+        principle: state.articles[num] ? state.articles[num].principle : '(princípio a atribuir)',
+        related: state.articles[num] ? state.articles[num].related || [] : []
+      };
+      if(!state.order.includes(num)) state.order.push(num);
+      state.articles[num].source = 'imported';
+      count++;
+    }
+  });
+  buildFlashcards(); persistState(); renderArticles();
+  document.getElementById('importLog').innerText = 'Importados: ' + count + ' artigos.';
+  alert('Importação concluída: ' + count + ' artigos (verifique títulos e comentários).');
+}
+
+// ---------- export ----------
+document.getElementById('btnExport').addEventListener('click', ()=>{
+  const payload = { articles: state.articles, order: state.order, favorites: state.favorites, notes: state.notes, flashList: state.flashList, stats: state.stats };
+  const blob = new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'codigo_penal_backup.json'; a.click(); URL.revokeObjectURL(url);
+});
+
+// ---------- misc handlers ----------
+document.getElementById('btnFilter').addEventListener('click', ()=> renderArticles(document.getElementById('filterInput').value));
+document.getElementById('btnGenCards').addEventListener('click', ()=> { buildFlashcards(); alert('Flashcards gerados: ' + state.flashList.length); });
+document.getElementById('btnAdvSearch').addEventListener('click', ()=> runSearch(document.getElementById('advSearch').value));
+document.getElementById('saveNote').addEventListener('click', ()=> {
+  const current = document.querySelector('.article-full');
+  if(!current) return alert('Abra um artigo antes de salvar nota');
+  const label = current.previousElementSibling?.querySelector('h3')?.innerText?.split(' — ')[0];
+  if(!label) return alert('Erro ao identificar artigo');
+  state.notes[label] = document.getElementById('noteText').value;
+  persistState();
+  alert('Nota salva');
+});
+document.getElementById('clearNote').addEventListener('click', ()=> { document.getElementById('noteText').value=''; });
+
+// inicialização
+renderArticles();
+renderFavs();
+renderFlashCard();
+persistState();
+
+function showScreen(id){
+  const btn = Array.from(document.querySelectorAll('.menu button')).find(n=>n.dataset.screen===id);
+  if(btn) btn.click();
+}
+
+</script>
+
+</body>
+</html>
